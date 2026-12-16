@@ -19,6 +19,8 @@ down: docker.down
 up: docker.up
 
 
+destroy: docker.destroy
+
 
 
 ###################
@@ -31,7 +33,12 @@ up: docker.up
 #	make docker.down
 
 docker.down:
-	-docker compose down --rmi=local -v
+	docker compose down --remove-orphans
+
+
+# Stop the stack and permanently remove its database volume.
+docker.destroy:
+	docker compose down --remove-orphans --volumes
 
 
 # Run Docker Compose environment.
@@ -40,9 +47,9 @@ docker.down:
 #	make docker.up [( [background=no]
 #	                | background=yes [log=(no|yes)] )]
 
-docker.up: docker.down
-	docker compose up --build \
-		$(if $(call eq,$(background),yes),-d,--abort-on-container-exit)
+docker.up:
+	docker compose up --build --scale app=2 \
+		$(if $(call eq,$(background),yes),-d,)
 ifeq ($(background),yes)
 ifeq ($(log),yes)
 	docker compose logs -f
@@ -56,5 +63,5 @@ endif
 # .PHONY section #
 ##################
 
-.PHONY: down up \
-        docker.down docker.up
+.PHONY: down up destroy \
+        docker.down docker.destroy docker.up

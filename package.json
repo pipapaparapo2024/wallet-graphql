@@ -1,11 +1,19 @@
 {
-  "name": "template-319",
-  "version": "0.0.1",
-  "description": "",
+  "name": "wallet-graphql",
+  "version": "1.0.0",
+  "description": "A transactional wallet GraphQL API backed by PostgreSQL.",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
+  "engines": {
+    "node": ">=22.22.3"
+  },
+  "overrides": {
+    "@graphql-tools/utils": "12.1.0",
+    "effect": "3.22.1",
+    "minimatch@^11.0.0": "11.0.10"
+  },
   "scripts": {
     "postinstall": "prisma generate",
     "build": "nest build",
@@ -13,8 +21,11 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main",
-    "lint": "eslint \"src/**/*.ts\" prisma.config.ts --fix"
+    "start:prod": "node dist/main.js",
+    "lint": "eslint \"src/**/*.ts\" prisma.config.ts",
+    "lint:fix": "eslint \"src/**/*.ts\" prisma.config.ts --fix",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate deploy"
   },
   "dependencies": {
     "@apollo/server": "^5.5.3",

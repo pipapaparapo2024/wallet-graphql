@@ -1,0 +1,72 @@
+name: Compose smoke
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.3
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          DATABASE_URL: postgresql://wallet:wallet@localhost:5432/wallet
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Start two application replicas
+        shell: bash
+        run: |
+          docker compose up --build --scale app=2 -d
+          for attempt in {1..120}; do
+            count="$(docker compose ps --status running -q app | wc -l | tr -d ' ')"
+            if test "$count" = "2" && curl --fail --silent http://127.0.0.1:3000/healthz >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose ps
+          docker compose logs --no-color
+          exit 1
+
+      - name: Query Alice, Bob and Charlie
+        shell: bash
+        run: |
+          query='query UserWallet($name: String!) { user(name: $name) { name accounts { currency balance available transactions { amount createdAt } } monthlyStats { month currency income expense count } } }'
+          count="$(docker compose ps --status running -q app | wc -l | tr -d ' ')"
+          test "$count" = "2"
+          for name in Alice Bob Charlie; do
+            body="$(jq -cn --arg query "$query" --arg name "$name" '{query:$query,variables:{name:$name}}')"
+            response="$(curl --fail --silent --show-error \
+              -H 'content-type: application/json' \
+              --data "$body" \
+              http://127.0.0.1:3000/graphql)"
+            printf '%s\n' "$response" | jq -e \
+              --arg name "$name" \
+              '(.errors // [] | length) == 0 and .data.user.name == $name' >/dev/null
+            printf 'QUERY_RESULT::%s\n' "$name"
+            printf '%s\n' "$response" | jq .
+          done
+
+      - name: Stop Compose
+        if: always()
+        run: docker compose down --volumes --remove-orphans
