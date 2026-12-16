@@ -13,8 +13,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - name: Download repository source
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/wallet-source.tar.gz"
+          curl --fail --location --silent --show-error \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/archive/refs/heads/$GITHUB_REF_NAME.tar.gz" \
+            --output "$archive"
+          tar -xzf "$archive" --strip-components=1 -C "$GITHUB_WORKSPACE"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
