@@ -47,7 +47,7 @@ overdrawing an account when the app runs in two replicas -->
 
 ## Nested data in GraphQL
 
-Chosen: One Prisma user query includes accounts and ledger rows; balances and currency-aware monthly stats are computed from the loaded rows (wallet.service.ts).
+Chosen: One Prisma user query includes accounts and ledger rows; balances and currency-aware monthly stats are computed from those rows. Prisma client generation pins .js import extensions for compiled ESM (wallet.service.ts, prisma/schema.prisma).
 
 <!-- OWNER: how user -> accounts -> transactions / monthlyStats are loaded,
 and what queries hit the database for the README query (without
