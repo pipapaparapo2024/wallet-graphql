@@ -1,28 +1,28 @@
-# Wallet GraphQL API
+# GraphQL API кошелька
 
-A small wallet service built with NestJS, GraphQL, Prisma, PostgreSQL and Docker Compose. Compose starts two API replicas behind Nginx; both use the same PostgreSQL database.
+Сервис кошелька на NestJS, GraphQL, Prisma и PostgreSQL. Docker Compose запускает две реплики API за Nginx; обе используют одну базу PostgreSQL.
 
-## Run
+## Запуск
 
-Requirements: Docker Engine with Compose v2. The API is available at `http://localhost:3000/graphql` and the database health endpoint at `http://localhost:3000/healthz`.
+Нужен Docker Engine с Compose v2. API доступен по адресу `http://localhost:3000/graphql`, проверка готовности сервиса — `http://localhost:3000/healthz`.
 
 ```bash
 docker compose up --build --scale app=2
 ```
 
-Or use Make:
+Либо запустите через Make:
 
 ```bash
 make up
 ```
 
-The first startup creates the database, waits for PostgreSQL, applies migrations once through a dedicated Compose service, then starts the application replicas. The seed migration includes Alice, Bob, Charlie and sample ledger activity. Default credentials are for local development; set `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `HOST_PORT` in `.env` to override them.
+При первом запуске создаётся база, Compose дожидается готовности PostgreSQL, применяет миграции отдельным сервисом и запускает реплики приложения. Начальная миграция добавляет Alice, Bob, Charlie и примеры операций. Учётные данные по умолчанию предназначены для локальной разработки. Чтобы изменить их, задайте в `.env` переменные `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` и `HOST_PORT`.
 
-Stop the stack and preserve database contents with `docker compose down` or `make down`. To remove the database volume as well, run `docker compose down --volumes` or `make destroy`.
+Остановить сервисы, сохранив данные базы, можно командами `docker compose down` или `make down`. Чтобы также удалить том базы, выполните `docker compose down --volumes` или `make destroy`.
 
-## GraphQL API
+## Запросы GraphQL
 
-Look up a user's accounts, balances, ledger rows and monthly statistics:
+Запрос счетов пользователя, балансов, операций и статистики по месяцам:
 
 ```graphql
 query UserWallet($name: String!) {
@@ -48,17 +48,17 @@ query UserWallet($name: String!) {
 }
 ```
 
-Variables:
+Переменные:
 
 ```json
 { "name": "Alice" }
 ```
 
-`monthlyStats.currency` identifies the currency for each monthly total. Accounts with different currencies are reported separately.
+Поле `monthlyStats.currency` указывает валюту каждого месячного итога. Данные в разных валютах не суммируются.
 
-Money is stored as PostgreSQL `NUMERIC(18, 2)` and calculations use integer cents. `balance` includes completed incoming and outgoing ledger rows. `available` also subtracts unresolved outgoing `HELD` rows. A hold with a `COMPLETED` or `FAILED` child is resolved. Monthly statistics use UTC calendar months, count completed external flows, exclude transfers between the user's own accounts and classify refunds by their actual direction.
+Денежные суммы хранятся в PostgreSQL как `NUMERIC(18, 2)`, а вычисления выполняются в целых центах. В `balance` учитываются завершённые входящие и исходящие операции. Из `available` дополнительно вычитаются незавершённые исходящие операции со статусом `HELD`. Удержание считается разрешённым, если у него есть дочерняя операция со статусом `COMPLETED` или `FAILED`. Месячная статистика строится по календарным месяцам UTC: учитываются завершённые внешние операции, переводы между собственными счетами исключаются, возвраты классифицируются по фактическому направлению.
 
-The API also exposes these mutations. The optional idempotency key makes retries safe; reusing a key for a different request returns a conflict.
+Для изменения баланса доступны следующие мутации. Необязательный ключ идемпотентности позволяет безопасно повторить запрос. Если использовать тот же ключ с другими параметрами, API вернёт конфликт.
 
 ```graphql
 mutation Deposit {
@@ -92,11 +92,11 @@ mutation Transfer {
 }
 ```
 
-Withdrawals and transfers lock involved account rows in ascending ID order inside a database transaction, then check available funds before writing a completed ledger row. Transfers require different accounts in the same currency.
+При списании и переводе строки участвующих счетов блокируются по возрастанию ID внутри транзакции базы данных. Перед записью завершённой операции сервис проверяет доступный баланс. Для перевода нужны разные счета в одной валюте.
 
-## Query results
+## Результаты запросов
 
-The [successful Compose smoke run](https://github.com/pipapaparapo2024/wallet-graphql/actions/runs/49851945275) started two application replicas and ran the query above for Alice, Bob and Charlie. The responses below are the exact JSON returned by the API in that run.
+В [успешном запуске Compose-проверки](https://github.com/pipapaparapo2024/wallet-graphql/actions/runs/49851945275) были запущены две реплики приложения и выполнен запрос выше для Alice, Bob и Charlie. Ниже приведены точные JSON-ответы API из этого запуска.
 
 ### Alice
 
@@ -624,6 +624,6 @@ The [successful Compose smoke run](https://github.com/pipapaparapo2024/wallet-gr
 }
 ```
 
-## Checks
+## Проверки
 
-The GitHub Actions workflow runs lint and build, starts the Compose stack with two application replicas, confirms both are running, and executes the balance query for all three requested users. Run it manually from the Actions tab with `workflow_dispatch`, or push to `main`.
+GitHub Actions выполняет проверку кода и сборку, поднимает Compose-стек с двумя репликами, проверяет их состояние и запрашивает балансы всех трёх пользователей. Workflow можно запустить вручную через `workflow_dispatch` во вкладке Actions или отправить изменения в ветку `main`.
